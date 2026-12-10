@@ -1,83 +1,81 @@
 "use client";
-import React, { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import Envelope from "./Envelope";
-import Letter from "./Letter";
+import { useCallback, useState } from "react";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { supabase } from "@/lib/supabase/client";
-import ParticleSwarmLoader from "@/components/magicui/particle-loader";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
+import { basicConfetti, customConfetti, starsConfetti } from "@/constants/confetti-types";
+import Envelope from "./Envelope";
+import Letter from "./Letter";
 
-export default function EnvelopePage() {
-  const params = useParams();
-  const [loading, setLoading] = useState(false);
-  // const [letter, setLetter] = useState<any>()
-  const [isOpen, setIsOpen] = useState(false);
+export default function SharedLetterPage() {
+  const params = useParams<{ id: string }>();
+  const letter = useQuery(api.letters.getSharedLetter, { letter_id: params.id });
+  const [opened, setOpened] = useState(false);
+  const reduceMotion = useReducedMotion() ?? false;
 
-  const letter = useQuery(api.letters.getLettterById, {
-    letter_id: params.id as string,
-  });
-
-  const handleClick = () => {
-    setIsOpen(!isOpen);
-  };
-
-  useEffect(() => {
-    const fetchLetters = async () => {
-      setLoading(true);
-      setLoading(false);
-    };
-    fetchLetters();
-  }, [params.id]);
-
-  if (loading) {
-    return (
-      <div className="flex h-full w-full justify-center">
-        <ParticleSwarmLoader />
-      </div>
-    );
-  }
+  const handleOpened = useCallback(() => {
+    setOpened(true);
+    if (!letter?.confetti || reduceMotion) return;
+    // Let the letter settle into place before celebrating.
+    setTimeout(() => {
+      if (letter.confetti_type === "stars") starsConfetti();
+      else if (letter.confetti_type === "custom" && letter.confetti_emoji) customConfetti(letter.confetti_emoji);
+      else basicConfetti();
+    }, 700);
+  }, [letter, reduceMotion]);
 
   if (letter === undefined) {
     return (
-      <div className="flex min-h-screen w-full items-center justify-center">
-        <ParticleSwarmLoader />
-      </div>
+      <main className="flex min-h-[100dvh] items-center justify-center" aria-busy="true">
+        <motion.div
+          aria-label="Loading your letter"
+          role="img"
+          className="aspect-[3/2] w-[min(340px,86vw)] rounded-[10px] bg-[#E6CFA9]"
+          animate={{ opacity: [0.45, 0.8, 0.45] }}
+          transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+        />
+      </main>
     );
   }
 
-  if (letter.length === 0) {
+  if (letter === null) {
     return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-gray-100 p-4 text-center">
-        <p className="text-xl text-neutral-500">This letter could not be found.</p>
-      </div>
+      <main className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 px-6 text-center">
+        <h1 className="text-2xl font-semibold text-[#2B2118]">This letter couldn&apos;t be found</h1>
+        <p className="max-w-sm text-sm text-[#6E5A47]">
+          The link may be incomplete, or the letter may have been removed.
+        </p>
+        <Link
+          href="/"
+          className="mt-2 flex h-12 items-center rounded-full bg-[#2B2118] px-6 text-sm font-medium text-[#F4EDE2]"
+        >
+          Write a letter of your own
+        </Link>
+      </main>
     );
   }
 
   return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-gray-100">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key="envelope"
-            className="relative"
-            initial={{ y: "100vh" }}
-            animate={{ y: 0 }}
-            transition={{
-              type: "spring",
-              stiffness: 50,
-              damping: 20,
-              delay: 0.2,
-            }}
-          >
+    <MotionConfig reducedMotion="user">
+      {/* Both scenes share one grid cell so the envelope can fade out while
+          the letter grows from it, without the page jumping. */}
+      <main className="grid min-h-[100dvh] overflow-x-hidden [&>*]:col-start-1 [&>*]:row-start-1">
+        <AnimatePresence>
+          {opened ? (
+            <Letter key="letter" letter={letter} onReseal={() => setOpened(false)} />
+          ) : (
             <Envelope
-              isOpen={isOpen}
-              handleClick={handleClick}
-              data={letter[0]}
+              key="envelope"
+              senderName={letter.sender_name}
+              sentAt={letter.sent_at}
+              reduceMotion={reduceMotion}
+              onOpened={handleOpened}
             />
-            <Letter isOpen={isOpen} data={letter[0]} />
-          </motion.div>
+          )}
         </AnimatePresence>
-      </div>
-    );
+      </main>
+    </MotionConfig>
+  );
 }

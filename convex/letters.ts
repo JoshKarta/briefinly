@@ -1,6 +1,9 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 
+const MAX_REPLY_LENGTH = 5000;
+const MAX_NAME_LENGTH = 80;
+
 export const createLetter = mutation({
   args: {
     title: v.string(),
@@ -11,17 +14,15 @@ export const createLetter = mutation({
     confetti_type: v.string(),
     confetti_emoji: v.string(),
     letter_id: v.string(),
+    sender_name: v.optional(v.string()),
+    show_name: v.optional(v.boolean()),
+    show_date: v.optional(v.boolean()),
+    allow_replies: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     await ctx.db.insert("letters", {
-      title: args.title,
-      text: args.text,
-      user_id: args.user_id,
-      confetti: args.confetti,
-      confetti_type: args.confetti_type,
-      confetti_emoji: args.confetti_emoji,
-      letter_id: args.letter_id,
-      user_email: args.user_email,
+      ...args,
+      sender_name: args.sender_name?.trim().slice(0, MAX_NAME_LENGTH),
     });
   },
 });
@@ -36,12 +37,100 @@ export const getLetters = query({
   },
 });
 
+// Public: used by the share page, which anyone with the link can open.
+// Returns only what the recipient should see — never the sender's email or
+// user id, and the name/date only when the sender chose to show them.
+export const getSharedLetter = query({
+  args: { letter_id: v.string() },
+  handler: async (ctx, { letter_id }) => {
+    const letter = await ctx.db
+      .query("letters")
+      .withIndex("by_letter_id", (q) => q.eq("letter_id", letter_id))
+      .unique();
+    if (!letter) return null;
+
+    const showName = letter.show_name ?? true;
+    const showDate = letter.show_date ?? true;
+
+    return {
+      letter_id: letter.letter_id,
+      title: letter.title,
+      text: letter.text,
+      confetti: letter.confetti,
+      confetti_type: letter.confetti_type,
+      confetti_emoji: letter.confetti_emoji,
+      sender_name: showName ? letter.sender_name || null : null,
+      sent_at: showDate ? letter._creationTime : null,
+      allow_replies: letter.allow_replies ?? false,
+    };
+  },
+});
+
+// Kept for links/clients that still call it; returns the same safe shape.
 export const getLettterById = query({
   args: { letter_id: v.string() },
   handler: async (ctx, { letter_id }) => {
-    return await ctx.db
+    const letter = await ctx.db
       .query("letters")
-      .filter((q) => q.eq(q.field("letter_id"), letter_id))
+      .withIndex("by_letter_id", (q) => q.eq("letter_id", letter_id))
+      .unique();
+    if (!letter) return [];
+    return [
+      {
+        letter_id: letter.letter_id,
+        title: letter.title,
+        text: letter.text,
+        confetti: letter.confetti,
+        confetti_type: letter.confetti_type,
+        confetti_emoji: letter.confetti_emoji,
+      },
+    ];
+  },
+});
+
+export const createReply = mutation({
+  args: {
+    letter_id: v.string(),
+    name: v.optional(v.string()),
+    text: v.string(),
+  },
+  handler: async (ctx, { letter_id, name, text }) => {
+    const letter = await ctx.db
+      .query("letters")
+      .withIndex("by_letter_id", (q) => q.eq("letter_id", letter_id))
+      .unique();
+    if (!letter) throw new Error("Letter not found");
+    if (!letter.allow_replies) throw new Error("Replies are turned off");
+
+    const body = text.trim();
+    if (!body) throw new Error("Reply is empty");
+    if (body.length > MAX_REPLY_LENGTH) throw new Error("Reply is too long");
+
+    await ctx.db.insert("replies", {
+      letter_id,
+      text: body,
+      name: name?.trim().slice(0, MAX_NAME_LENGTH) || undefined,
+    });
+  },
+});
+
+// Only the letter's author can read its replies.
+export const getReplies = query({
+  args: { letter_id: v.string() },
+  handler: async (ctx, { letter_id }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return [];
+
+    const letter = await ctx.db
+      .query("letters")
+      .withIndex("by_letter_id", (q) => q.eq("letter_id", letter_id))
+      .unique();
+    if (!letter || letter.user_id !== identity.subject) return [];
+
+    return await ctx.db
+      .query("replies")
+      .withIndex("by_letter_id", (q) => q.eq("letter_id", letter_id))
+      .order("desc")
       .collect();
   },
 });

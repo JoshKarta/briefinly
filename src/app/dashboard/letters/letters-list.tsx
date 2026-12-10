@@ -20,7 +20,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { formatDate } from "@/lib/utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,6 +32,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import Link from "next/link";
 import CreateLetter from "./create-letter";
+import LetterReplies from "./letter-replies";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 
@@ -158,9 +158,11 @@ export default function LettersList() {
                 </CardContent>
                 {/* Date of the letter created*/}
                 <CardFooter>
-                  <p className="text-xs text-neutral-400">
-                    {formatDate(item._creationTime)}
-                  </p>
+                  <LetterReplies
+                    letterId={item.letter_id}
+                    createdAt={item._creationTime}
+                    allowReplies={item.allow_replies ?? false}
+                  />
                 </CardFooter>
               </Card>
               {/* Alert Dialog for deleting a letter */}

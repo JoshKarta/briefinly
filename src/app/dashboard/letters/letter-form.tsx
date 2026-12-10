@@ -1,5 +1,4 @@
 "use client";
-// import { createLetter } from "@/actions/action";
 import FormInput from "@/components/FormInput";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,10 +13,53 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useUser } from "@clerk/nextjs";
 import { useMutation } from "convex/react";
-import { FormEvent, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../../../convex/_generated/api";
 import { v4 as uuidV4 } from "uuid";
+
+const reveal = {
+  initial: { opacity: 0, height: 0 },
+  animate: { opacity: 1, height: "auto" },
+  exit: { opacity: 0, height: 0 },
+  transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1] },
+};
+
+function OptionCheckbox({
+  id,
+  label,
+  description,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  description: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label
+      htmlFor={id}
+      className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3 transition-colors hover:bg-neutral-50 has-[:checked]:border-[#d4a373] has-[:checked]:bg-[#d4a373]/10 dark:hover:bg-neutral-800"
+    >
+      <input
+        id={id}
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#b7794a]"
+      />
+      <span className="flex flex-col gap-0.5">
+        <span className="text-sm font-medium dark:text-zinc-100">{label}</span>
+        <span className="text-xs text-neutral-500 dark:text-neutral-400">
+          {description}
+        </span>
+      </span>
+    </label>
+  );
+}
 
 export default function LetterForm({
   handleDialog,
@@ -28,11 +70,25 @@ export default function LetterForm({
   const [loading, setLoading] = useState(false);
   const [confettiType, setConfettiType] = useState<string>("basic");
   const [confettiEnabled, setConfettiEnabled] = useState(false);
+  const [showName, setShowName] = useState(true);
+  const [showDate, setShowDate] = useState(true);
+  const [allowReplies, setAllowReplies] = useState(true);
+  const [senderName, setSenderName] = useState("");
   const { user } = useUser();
+
+  // Prefill the signature once, when Clerk has loaded the user.
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (user && !prefilled.current) {
+      prefilled.current = true;
+      setSenderName(user.firstName ?? user.username ?? "");
+    }
+  }, [user]);
 
   const createLetter = useMutation(api.letters.createLetter);
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!user) return;
     setLoading(true);
 
     try {
@@ -41,7 +97,7 @@ export default function LetterForm({
       await createLetter({
         title: formData.get("title") as string,
         text: formData.get("text") as string,
-        user_id: user?.id as string,
+        user_id: user.id,
         confetti: confettiEnabled,
         confetti_type: confettiType,
         confetti_emoji:
@@ -49,7 +105,11 @@ export default function LetterForm({
             ? (formData.get("confetti-emoji") as string)
             : "",
         letter_id: uuidV4(),
-        user_email: user?.primaryEmailAddress?.emailAddress as string,
+        user_email: user.primaryEmailAddress?.emailAddress ?? "",
+        sender_name: showName ? senderName : undefined,
+        show_name: showName,
+        show_date: showDate,
+        allow_replies: allowReplies,
       });
 
       formRef.current?.reset();
@@ -67,33 +127,65 @@ export default function LetterForm({
     <form
       ref={formRef}
       onSubmit={handleSubmit}
-      //   action={async (formData: FormData) => {
-      //     try {
-      //       console.log(formData);
-      //       setLoading(true);
-      //       formData.set("confetti", confettiEnabled.toString());
-      //       //   await createLetter(formData);
-      //       formRef.current?.reset();
-      //       toast.success(`Letter created successfully`);
-      //       handleDialog();
-      //       onLetterCreated();
-      //     } catch (error) {
-      //       // toast.error("Something went wrong. Please try again later")
-      //       toast.error(error as string);
-      //       console.log(error);
-      //     } finally {
-      //       setLoading(false);
-      //     }
-      //   }}
-      className="mt-2 flex flex-col gap-4"
+      className="mt-2 flex max-h-[75dvh] flex-col gap-4 overflow-y-auto pr-1"
     >
       <FormInput name="title">
-        <Input type="text" name="title" placeholder="Dear Jane" />
+        <Input type="text" name="title" placeholder="Dear Jane" required />
       </FormInput>
-      <input type="hidden" name="user_id" value={user?.id} />
       <FormInput name="text">
-        <Textarea name="text" placeholder="I love Twix Chocolate" />
+        <Textarea
+          name="text"
+          placeholder="I love Twix Chocolate"
+          className="min-h-[120px]"
+          required
+        />
       </FormInput>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 text-sm font-medium dark:text-zinc-100">
+          What the reader sees
+        </legend>
+        <OptionCheckbox
+          id="show-name"
+          label="Sign with my name"
+          description="Your name appears on the envelope and under the letter."
+          checked={showName}
+          onChange={setShowName}
+        />
+        <AnimatePresence initial={false}>
+          {showName && (
+            <motion.div {...reveal} className="overflow-hidden">
+              <div className="px-1 pb-1 pt-1">
+                <FormInput name="Signed as">
+                  <Input
+                    type="text"
+                    name="sender-name"
+                    value={senderName}
+                    onChange={(e) => setSenderName(e.target.value)}
+                    placeholder="Your name"
+                    maxLength={80}
+                  />
+                </FormInput>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <OptionCheckbox
+          id="show-date"
+          label="Show the date"
+          description="The day you wrote it appears on the postmark and letter."
+          checked={showDate}
+          onChange={setShowDate}
+        />
+        <OptionCheckbox
+          id="allow-replies"
+          label="Let them write back"
+          description="The reader can send you a reply, which shows up here."
+          checked={allowReplies}
+          onChange={setAllowReplies}
+        />
+      </fieldset>
+
       <div className="grid grid-cols-6 gap-4">
         <FormInput name="confetti">
           <Switch
@@ -120,14 +212,24 @@ export default function LetterForm({
           </Select>
         </FormInput>
 
-        {confettiType === "custom" && confettiEnabled && (
-          <FormInput name="Confetti emoji" className="col-span-2">
-            <Input type="text" name="confetti-emoji" placeholder="🦄" />
-          </FormInput>
-        )}
+        <AnimatePresence initial={false}>
+          {confettiType === "custom" && confettiEnabled && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.2 }}
+              className="col-span-2"
+            >
+              <FormInput name="Confetti emoji">
+                <Input type="text" name="confetti-emoji" placeholder="🦄" />
+              </FormInput>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
-      <Button type="submit" disabled={loading}>
-        Save
+      <Button type="submit" disabled={loading || !user}>
+        {loading ? "Sealing…" : "Save"}
       </Button>
     </form>
   );
