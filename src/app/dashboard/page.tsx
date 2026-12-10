@@ -9,15 +9,16 @@ import { api } from "../../../convex/_generated/api";
 
 export default function DashboardPage() {
   const { user } = useUser();
-  const letters = useQuery(api.letters.getLetters, {
-    user_id: user?.id as string,
-  });
+  const letters = useQuery(
+    api.letters.getLetters,
+    user ? { user_id: user.id } : "skip",
+  );
 
   return (
     <div className="dark:text-zinc-100">
       <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-3xl font-bold capitalize">
-          Hello, {user?.username}
+          Hello, {user?.username ?? user?.firstName ?? "there"}
         </h3>
         <div className="flex items-center gap-2">
           <p className="font-medium">{moment().format("D MMM, YYYY")}</p>
@@ -36,7 +37,7 @@ export default function DashboardPage() {
             <IconMail className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold">{letters && letters.length}</p>
+            <p className="text-3xl font-bold">{letters?.length ?? 0}</p>
           </CardContent>
         </Card>
       </div>

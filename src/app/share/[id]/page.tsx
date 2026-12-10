@@ -39,8 +39,23 @@ export default function EnvelopePage() {
     );
   }
 
-  if (letter)
+  if (letter === undefined) {
     return (
+      <div className="flex min-h-screen w-full items-center justify-center">
+        <ParticleSwarmLoader />
+      </div>
+    );
+  }
+
+  if (letter.length === 0) {
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center bg-gray-100 p-4 text-center">
+        <p className="text-xl text-neutral-500">This letter could not be found.</p>
+      </div>
+    );
+  }
+
+  return (
       <div className="flex min-h-screen w-full items-center justify-center bg-gray-100">
         <AnimatePresence mode="wait">
           <motion.div

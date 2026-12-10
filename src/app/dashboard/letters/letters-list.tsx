@@ -41,9 +41,10 @@ export default function LettersList() {
   const [openDialogId, setOpenDialogId] = useState<number | null>(null);
 
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
-  const letters = useQuery(api.letters.getLetters, {
-    user_id: user?.id as string,
-  });
+  const letters = useQuery(
+    api.letters.getLetters,
+    user ? { user_id: user.id } : "skip",
+  );
 
   // Fucntion to delete a letter
   const deleteLetter = async (id: number) => {
@@ -78,12 +79,12 @@ export default function LettersList() {
           </p>
         ) : (
           letters?.map((item: any) => (
-            <div key={item.id}>
+            <div key={item._id}>
               {/* Single Card that displays letter information */}
               <Card className="hover-effect hover:shadow-md dark:shadow-neutral-500">
                 <CardHeader className="pb-0">
                   <CardTitle className="text-lg font-medium">
-                    {item.title !== null ? item.title : "Title"}
+                    {item.title || "Untitled"}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="flex items-center justify-between pb-2">
@@ -158,7 +159,7 @@ export default function LettersList() {
                 {/* Date of the letter created*/}
                 <CardFooter>
                   <p className="text-xs text-neutral-400">
-                    {formatDate(item.created_at)}
+                    {formatDate(item._creationTime)}
                   </p>
                 </CardFooter>
               </Card>
