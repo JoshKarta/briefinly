@@ -12,10 +12,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <ConvexClientProvider>
-        <body>{children}</body>
-      </ConvexClientProvider>
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        <ConvexClientProvider>{children}</ConvexClientProvider>
+      </body>
     </html>
   );
 }

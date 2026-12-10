@@ -14,6 +14,6 @@ export const scrollIntoView = (id: string) => {
   }
 };
 
-export const formatDate = (dateTime: string) => {
+export const formatDate = (dateTime: string | number) => {
   return moment(dateTime).fromNow();
 };

@@ -1,6 +1,6 @@
 "use client";
 import React, { ReactNode, useState } from "react";
-import { Sidebar, SidebarBody, SidebarLink } from "@/components/ui/sidebar";
+import { Sidebar, SidebarBody, SidebarLink, useSidebar } from "@/components/ui/sidebar";
 import {
     IconBrandTabler,
     IconMail,
@@ -58,12 +58,11 @@ export default function Dashboard({ children }: { children: ReactNode }) {
     return (
         <div
             className={cn(
-                "flex flex-col md:flex-row bg-gray-100 dark:bg-neutral-800 w-full flex-1 border border-neutral-200 dark:border-neutral-700 overflow-hidden",
-                "min-h-screen" // for your use case, use `h-screen` instead of `h-[60vh]`
+                "flex h-[100dvh] w-full flex-col overflow-hidden bg-gray-100 dark:bg-neutral-800 md:flex-row"
             )}
         >
             <Sidebar open={open} setOpen={setOpen}>
-                <SidebarBody className="justify-between gap-10 h-screen">
+                <SidebarBody className="justify-between gap-10">
                     <div className="flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
                         {open ? <Logo /> : <LogoIcon />}
                         <div className="mt-8 flex flex-col gap-2">
@@ -73,23 +72,17 @@ export default function Dashboard({ children }: { children: ReactNode }) {
                         </div>
                     </div>
                     <div className="flex flex-col gap-4">
-                        <div className="hidden md:inline-block">
+                        <div>
                             <ModeToggle />
                         </div>
-                        <SidebarLink
-                            link={{
-                                label: user?.username as string,
-                                href: "#",
-                                icon: (
-                                    <UserButton afterSignOutUrl="/" />
-                                ),
-                            }}
+                        <UserRow
+                            label={user?.username ?? user?.fullName ?? user?.primaryEmailAddress?.emailAddress ?? ""}
                         />
                     </div>
                 </SidebarBody>
             </Sidebar>
-            <Breadcrumb className="md:hidden px-4 mb-2">
-                <BreadcrumbList className="text-zinc-400">
+            <Breadcrumb className="md:hidden px-4 py-2 shrink-0">
+                <BreadcrumbList className="text-neutral-500 dark:text-zinc-400">
                     <BreadcrumbItem>
                         <BreadcrumbLink href="/">Home</BreadcrumbLink>
                     </BreadcrumbItem>
@@ -102,7 +95,7 @@ export default function Dashboard({ children }: { children: ReactNode }) {
                             <React.Fragment key={href}>
                                 <BreadcrumbItem>
                                     {isLast ? (
-                                        <BreadcrumbPage className="text-zinc-100">{segment}</BreadcrumbPage>
+                                        <BreadcrumbPage className="capitalize text-neutral-900 dark:text-zinc-100">{segment}</BreadcrumbPage>
                                     ) : (
                                         <BreadcrumbLink href={href}>
                                             {segment}
@@ -143,7 +136,7 @@ export const Logo = () => {
 export const LogoIcon = () => {
     return (
         <Link
-            href="#"
+            href="/dashboard"
             className="font-normal flex space-x-2 items-center text-sm text-black py-1 relative z-20"
         >
             <Image src={'/briefinly-favicon.png'} alt="logo" width={20} height={20} />
@@ -154,10 +147,31 @@ export const LogoIcon = () => {
 
 const DashboardContent = ({ children }: { children: ReactNode }) => {
     return (
-        <div className="flex flex-1">
-            <div className="p-4 md:p-8 rounded-t-2xl md:rounded-tr-none  md:rounded-tl-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 flex flex-col gap-2 flex-1 w-full min-h-screen">
+        <div className="flex min-h-0 min-w-0 flex-1">
+            <div className="flex w-full flex-1 flex-col gap-2 overflow-y-auto rounded-t-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-900 md:rounded-tl-2xl md:rounded-tr-none md:p-8">
                 {children}
             </div>
+        </div>
+    );
+};
+
+// The Clerk UserButton renders its own <button> and popover, so it must not sit
+// inside a <Link> (invalid nesting, and the link's click handler closed the
+// mobile menu before the account popover could open).
+const UserRow = ({ label }: { label: string }) => {
+    const { open, animate } = useSidebar();
+    return (
+        <div className="flex items-center justify-start gap-2 py-2">
+            <UserButton afterSignOutUrl="/" />
+            <motion.span
+                animate={{
+                    display: animate ? (open ? "inline-block" : "none") : "inline-block",
+                    opacity: animate ? (open ? 1 : 0) : 1,
+                }}
+                className="text-neutral-700 dark:text-neutral-200 text-sm whitespace-pre inline-block !p-0 !m-0"
+            >
+                {label}
+            </motion.span>
         </div>
     );
 };

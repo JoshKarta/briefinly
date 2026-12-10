@@ -42,7 +42,7 @@ export default function DashboardLayout({
     children: React.ReactNode;
 }>) {
     return (
-        <html lang="en">
+        <html lang="en" suppressHydrationWarning>
             <link rel="icon" href="/briefinly-favicon.png" sizes="any" />
             <body className={poppins.className}>
                 <ConvexClientProvider>
@@ -149,4 +149,4 @@ function Header() {
             </div>
         </header>
     )
-}
+}
