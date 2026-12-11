@@ -28,6 +28,16 @@ const config = {
     },
     extend: {
       colors: {
+        canvas: "rgb(var(--bf-canvas) / <alpha-value>)",
+        paper: "rgb(var(--bf-paper) / <alpha-value>)",
+        sunk: "rgb(var(--bf-sunk) / <alpha-value>)",
+        line: "rgb(var(--bf-line) / <alpha-value>)",
+        ink: {
+          DEFAULT: "rgb(var(--bf-ink) / <alpha-value>)",
+          soft: "rgb(var(--bf-ink-soft) / <alpha-value>)",
+        },
+        seal: "rgb(var(--bf-seal) / <alpha-value>)",
+        kraft: "rgb(var(--bf-kraft) / <alpha-value>)",
         brown: {
           100: "#F6EDE3",
           200: "#EEDAC7",
@@ -72,6 +82,9 @@ const config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+      },
+      fontFamily: {
+        hand: ["var(--font-hand)", "cursive"],
       },
       borderRadius: {
         lg: "var(--radius)",

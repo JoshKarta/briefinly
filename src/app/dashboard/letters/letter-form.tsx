@@ -42,7 +42,7 @@ function OptionCheckbox({
   return (
     <label
       htmlFor={id}
-      className="flex cursor-pointer items-start gap-3 rounded-md border border-input p-3 transition-colors hover:bg-neutral-50 has-[:checked]:border-[#d4a373] has-[:checked]:bg-[#d4a373]/10 dark:hover:bg-neutral-800"
+      className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-paper p-3 transition-colors hover:bg-sunk/60 has-[:checked]:border-kraft has-[:checked]:bg-kraft/10"
     >
       <input
         id={id}
@@ -52,8 +52,8 @@ function OptionCheckbox({
         className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#b7794a]"
       />
       <span className="flex flex-col gap-0.5">
-        <span className="text-sm font-medium dark:text-zinc-100">{label}</span>
-        <span className="text-xs text-neutral-500 dark:text-neutral-400">
+        <span className="text-sm font-medium text-ink">{label}</span>
+        <span className="text-xs text-ink-soft">
           {description}
         </span>
       </span>
@@ -127,7 +127,7 @@ export default function LetterForm({
     <form
       ref={formRef}
       onSubmit={handleSubmit}
-      className="mt-2 flex max-h-[75dvh] flex-col gap-4 overflow-y-auto pr-1"
+      className="mt-4 flex max-h-[68dvh] flex-col gap-4 overflow-y-auto px-1 pb-1"
     >
       <FormInput name="title">
         <Input type="text" name="title" placeholder="Dear Jane" required />
@@ -142,7 +142,7 @@ export default function LetterForm({
       </FormInput>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium dark:text-zinc-100">
+        <legend className="mb-2 text-sm font-medium text-ink">
           What the reader sees
         </legend>
         <OptionCheckbox
@@ -228,7 +228,11 @@ export default function LetterForm({
           )}
         </AnimatePresence>
       </div>
-      <Button type="submit" disabled={loading || !user}>
+      <Button
+        type="submit"
+        disabled={loading || !user}
+        className="h-11 rounded-xl bg-ink text-canvas hover:bg-ink/90"
+      >
         {loading ? "Sealing…" : "Save"}
       </Button>
     </form>

@@ -134,3 +134,29 @@ export const getReplies = query({
       .collect();
   },
 });
+
+// Reply counts for the signed-in author's letters, keyed by letter_id.
+export const getReplyCounts = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return { total: 0, byLetter: {} as Record<string, number> };
+
+    const letters = await ctx.db
+      .query("letters")
+      .filter((q) => q.eq(q.field("user_id"), identity.subject))
+      .collect();
+
+    const byLetter: Record<string, number> = {};
+    let total = 0;
+    for (const letter of letters) {
+      const replies = await ctx.db
+        .query("replies")
+        .withIndex("by_letter_id", (q) => q.eq("letter_id", letter.letter_id))
+        .collect();
+      byLetter[letter.letter_id] = replies.length;
+      total += replies.length;
+    }
+    return { total, byLetter };
+  },
+});

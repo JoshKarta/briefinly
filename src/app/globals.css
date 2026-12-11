@@ -36,6 +36,31 @@
   }
 }
 
+/* Briefinly paper palette (dashboard + share page). RGB triplets so
+   Tailwind opacity modifiers work, e.g. bg-paper/60. */
+@layer base {
+  :root {
+    --bf-canvas: 244 237 226;
+    --bf-paper: 255 253 248;
+    --bf-sunk: 239 230 216;
+    --bf-line: 226 213 194;
+    --bf-ink: 43 33 24;
+    --bf-ink-soft: 110 90 71;
+    --bf-seal: 142 44 44;
+    --bf-kraft: 212 163 115;
+  }
+  .dark {
+    --bf-canvas: 23 19 15;
+    --bf-paper: 33 27 22;
+    --bf-sunk: 42 35 29;
+    --bf-line: 63 52 43;
+    --bf-ink: 244 237 226;
+    --bf-ink-soft: 184 166 144;
+    --bf-seal: 214 106 96;
+    --bf-kraft: 212 163 115;
+  }
+}
+
 @layer base {
   * {
     @apply border-border;
