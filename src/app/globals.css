@@ -87,6 +87,30 @@
   }
 }
 
+/* Landing page: hairline grid and pulses running down it */
+.bf-grid {
+  background-image: linear-gradient(to right, rgb(var(--bf-ink-soft) / 0.13) 1px, transparent 1px);
+  background-size: 116px 100%;
+  background-position: calc(50% - 58px) 0;
+  mask-image: linear-gradient(to bottom, transparent 60px, #000 180px, #000 85%, transparent);
+}
+.bf-pulse {
+  position: absolute;
+  top: 0;
+  width: 1.5px;
+  height: 64px;
+  border-radius: 9px;
+  transform: translateY(-100%);
+  animation: bf-pulse 8s linear infinite;
+}
+@keyframes bf-pulse {
+  0% { transform: translateY(-100%); }
+  62%, 100% { transform: translateY(1000px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bf-pulse { display: none; }
+}
+
 /* HTML: <div class="loader"></div> */
 .loader {
   width: 80px;
