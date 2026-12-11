@@ -10,6 +10,7 @@ import type { Doc } from "../../../../convex/_generated/dataModel";
 import { cn, formatDate } from "@/lib/utils";
 import NewLetterDialog from "./create-letter";
 import LetterReplies, { RepliesToggle } from "./letter-replies";
+import LetterQr from "./letter-qr";
 import { copyShareLink } from "./letter-utils";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -191,6 +192,7 @@ const LetterCard = forwardRef<HTMLLIElement, LetterCardProps>(function LetterCar
           </span>
         )}
         <div className="ml-auto flex items-center gap-1">
+          <LetterQr letterId={letter.letter_id} title={letter.title} />
           <button
             type="button"
             onClick={copy}
