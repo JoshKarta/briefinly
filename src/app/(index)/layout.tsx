@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
-import { Caveat, Poppins } from "next/font/google";
+import { caveat, poppins } from "@/lib/fonts";
 import "../globals.css";
 import ConvexClientProvider from "@/providers/ConvexClientProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/providers/Themeprovider";
-
-const poppins = Poppins({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
-const caveat = Caveat({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-hand" });
 
 export const metadata: Metadata = {
   title: "Briefinly — letters meant to be opened",

@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
-import { Caveat, Poppins } from "next/font/google";
+import { caveat, poppins } from "@/lib/fonts";
 import "../globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/providers/Themeprovider";
 import ConvexClientProvider from "@/providers/ConvexClientProvider";
 import Dashboard from "./dashboard";
-
-const poppins = Poppins({ subsets: ["latin"], weight: ["400", "500", "600", "700"] });
-const caveat = Caveat({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-hand" });
 
 export const metadata: Metadata = {
   title: "Dashboard · Briefinly",
